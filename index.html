@@ -237,6 +237,8 @@ const FIELDS=[
  ["pendientes","Pendientes / notas","txt"]
 ];
 const SECCIONES=["00 — Identificación y ficha maestra","01 — Gobierno y representación","02 — Asambleas y consejos","03 — Finanzas y cartera","04 — Contratos y proveedores","05 — Jurídico y peticiones","06 — Operación y mantenimiento","07 — Proyectos y obras","08 — Comunicaciones","09 — Seguimiento"];
+// Nombre de la carpeta en OneDrive cuando difiere del nombre en el tablero.
+const CARPETA={"COUNTRY VIRREY PH":"COUNTRY VIRREY"};
 const ONEDRIVE="https://rrserviph-my.sharepoint.com/personal/gerencia_rrserviph_com/Documents/01.%20EDIFICIOS/";
 
 // ================= UTILIDADES =================
@@ -373,7 +375,7 @@ function abrir(n){
   <div class="donut">${donut(i.slice(1,5),[COL.ok,COL.par,COL.ven,COL.fal],i[5]+"%","completo",130)}
   <div class="leg" style="flex:1">${[["Completos",1,"ok"],["Parciales",2,"par"],["Vencidos",3,"ven"],["Faltan",4,"fal"]].map(x=>`<div><span class="sw" style="background:${COL[x[2]]}"></span>${x[0]}<b>${i[x[1]]}</b></div>`).join("")}<div style="color:var(--mut);font-size:12px;margin-top:6px">${num(i[0])} archivos revisados</div></div></div>`:`<div class="sec">Documentación</div><div style="color:var(--mut)">Sin inventario documental para este edificio.</div>`}
   <div class="sec">Carpetas en OneDrive</div>
-  <div class="links">${SECCIONES.map(s=>`<a target="_blank" rel="noopener" href="${ONEDRIVE}${encodeURIComponent(b.nombre)}/${encodeURIComponent(s)}">${s.slice(0,2)} · ${s.slice(5)}</a>`).join("")}</div>
+  <div class="links">${SECCIONES.map(s=>`<a target="_blank" rel="noopener" href="${ONEDRIVE}${encodeURIComponent(CARPETA[b.nombre]||b.nombre)}/${encodeURIComponent(s)}">${s.slice(0,2)} · ${s.slice(5)}</a>`).join("")}</div>
   <div class="sec">Seguimiento (editable)</div>
   ${FIELDS.map(([k,l,t,o])=>`<label>${l}</label>`+(t==="sel"?`<select data-k="${k}">${o.map(x=>`<option ${((d[k]||"sin dato")===x)?"selected":""}>${x}</option>`).join("")}</select>`:t==="txt"?`<textarea data-k="${k}">${d[k]||""}</textarea>`:`<input data-k="${k}" type="${t==="num"?"number":"date"}" value="${d[k]||""}">`)).join("")}
   <button class="btn" onclick="guardar('${esc(n)}')">Guardar cambios</button>`;
