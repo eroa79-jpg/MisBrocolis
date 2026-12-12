@@ -407,6 +407,12 @@ def create_app(database_url: str | None = None) -> FastAPI:
         rows = db.scalars(select(AuditLog).order_by(AuditLog.id.desc()).limit(min(limit, 500)))
         return [_ser(r, ["id", "ts", "user_id", "entity_id", "action", "detail"]) for r in rows if r.entity_id is None or r.entity_id in ids]
 
+    from .routes_ext import r as ext_router
+    app.include_router(ext_router)
+    if os.getenv("JARVIS_WORKER") == "1":
+        from ..automation import start_worker
+        start_worker()
+
     if WEB.exists():
         @app.get("/")
         def index():

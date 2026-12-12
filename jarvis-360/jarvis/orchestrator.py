@@ -35,6 +35,12 @@ def interpret(text: str) -> tuple[str, dict]:
         return "briefing", {}
     if "vencid" in t and ("compromiso" in t or "tarea" in t):
         return "overdue", {}
+    if "contrato" in t and any(k in t for k in ("vence", "vencen", "vencimiento", "por vencer")):
+        return "contracts_expiring", {}
+    if any(k in t for k in ("ejecucion presupuestal", "desviacion", "presupuesto")):
+        return "budget", {}
+    if m := re.match(r"\s*(?:jarvis[,:]?\s*)?(?:busca|buscar|encuentra)\s+(?:en\s+(?:los\s+)?documentos?\s*)?[:\-]?\s*(.+)", t) and "documento" in t:
+        return "doc.search", {"query": re.sub(r"^.*?documentos?\s*[:\-]?\s*", "", t)}
     if "riesgo" in t:
         return "risks", {}
     if "aprobacion" in t:
@@ -67,6 +73,32 @@ def handle(db: Session, user: User, text: str, entity_id: int | None = None) -> 
             r = ag.risks(db, user, entity_id)
         elif intent == "overdue":
             r = ag.overdue_commitments(db, user, entity_id)
+        elif intent == "contracts_expiring":
+            from .api.routes_ext import C_FIELDS  # noqa: F401
+            from datetime import date, timedelta
+            from .models import Contract
+            ids = allowed_entity_ids(db, user)
+            if entity_id is not None:
+                ids = ids & {entity_id}
+            lim = date.today() + timedelta(days=60)
+            cs = [c for c in db.scalars(select(Contract).where(Contract.entity_id.in_(ids), Contract.status == "vigente"))
+                  if c.end_date and c.end_date <= lim]
+            r = ag.AgentResult("auditor_contratos", "Contratos que vencen en 60 días o menos:\n" + "\n".join(
+                f"- {c.title} ({c.counterparty}) vence {c.end_date}; preaviso {c.notice_days} días [contract:{c.id}]" for c in cs)
+                if cs else "No hay contratos vigentes que venzan en los próximos 60 días entre los registrados.", [f"contract:{c.id}" for c in cs])
+        elif intent == "budget":
+            from .api.routes_ext import variance
+            v = variance(db, user, entity_id)
+            over = [x for x in v["lines"] if x["over_threshold"]]
+            txt = (f"Presupuestado {v['total_budgeted']:,.0f} · ejecutado {v['total_executed']:,.0f} ({v['total_pct']}%).\n" if v["lines"] else "No hay líneas de presupuesto cargadas.")
+            txt += "\n".join(f"- {x['concept']} {x['period']}: +{x['pct']}% sobre lo presupuestado [budget:{x['id']}]" for x in over)
+            r = ag.AgentResult("director_financiero", txt, [f"budget:{x['id']}" for x in v["lines"]], [], {"lines": len(v["lines"])})
+        elif intent == "doc.search":
+            from .api.routes_ext import doc_search
+            hits = doc_search(db, user, args["query"], entity_id, 5)
+            r = ag.AgentResult("gestor_documental", "Resultados:\n" + "\n".join(
+                f"- {h['filename']}, p. {h['page']}: «{h['snippet']}» [{h['ref']}]" for h in hits) if hits else "Sin coincidencias en documentos.",
+                [h["ref"] for h in hits])
         elif intent == "approvals":
             ids = allowed_entity_ids(db, user)
             aps = list(db.scalars(select(Approval).where(Approval.status == "pendiente")))

@@ -9,6 +9,8 @@ uvicorn jarvis.api.app:app_factory --factory --port 8000
 Abrir http://localhost:8000 → primer uso: crear propietario → crear entidades → activar MFA (`POST /api/auth/mfa/setup`) → ajustar autonomía.
 ## Producción (Docker + Postgres) — sin probar aún
 `.env` con `JARVIS_SECRET_KEY`, `POSTGRES_PASSWORD`; `docker compose up --build -d`; publicar solo detrás de HTTPS.
+## Automatizaciones
+Servicio aparte: `python -m jarvis.worker`. Crear reglas desde la UI (autonomía ≥3).
 ## iPhone
 Abrir la URL HTTPS en Safari → Compartir → "Añadir a pantalla de inicio".
 ## Conectar datos reales

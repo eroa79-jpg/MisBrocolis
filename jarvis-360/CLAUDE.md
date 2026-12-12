@@ -16,6 +16,8 @@ Especificación completa: superprompt maestro (resumen operativo abajo). Progres
 ## Comandos
 - Pruebas: `cd jarvis-360 && python -m pytest -q`
 - Ejecutar: `uvicorn jarvis.api.app:app_factory --factory --reload` → http://localhost:8000 (docs API en /api/docs)
+- Worker de automatizaciones: `python -m jarvis.worker` (o `JARVIS_WORKER=1` con la API)
+- Pruebas en Postgres: definir `JARVIS_TEST_DB` con una URL postgresql+psycopg y correr pytest
 - Docker: `docker compose up --build` (requiere `.env` con POSTGRES_PASSWORD y JARVIS_SECRET_KEY)
 
 ## Arquitectura (ver ARCHITECTURE.md)
@@ -23,5 +25,5 @@ Paquete `jarvis/`: `config`, `db`, `models`, `security` (argon2, JWT, TOTP), `au
 Estructura de carpetas del superprompt (`core/`, `agents/`, …) se adaptó: el núcleo vive en el paquete Python `jarvis`; carpetas vacías (`integrations/`, `workers/`, `workflows/`, `skills/`, `templates/`) reservadas para fases siguientes.
 
 ## Estado de fases
-Fase 0 hecha · Fase 1 (núcleo) hecha con limitaciones — ver STATUS.md. Siguiente: Fase 2 (OAuth Gmail/Outlook/Calendario/Drive, documentos, automatizaciones persistentes).
+Fases 0-1 hechas; 2-5 parciales (v0.2.0) — ver STATUS.md. Lo pendiente depende de credenciales/decisiones del propietario: OAuth Gmail/Outlook/Drive/Calendario, API key de IA (agentes con LLM, pgvector), WhatsApp/Telegram, despliegue.
 Al terminar cada sesión: actualizar STATUS.md, ROADMAP.md y CHANGELOG.md.

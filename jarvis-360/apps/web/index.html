@@ -32,8 +32,8 @@ li{margin:4px 0}ul{padding-left:18px;margin:6px 0}#login{max-width:380px;margin:
 
 <main id="app" class="hid">
 <section style="grid-column:1/-1"><h2>Centro de comandos</h2>
-<form id="cf" class="row"><select id="ent" aria-label="Entidad"></select><input id="ct" placeholder="Ej.: organiza mi día · crea tarea: … · riesgos · compromisos vencidos" required><button>Enviar</button></form>
-<pre id="co" class="mut">Sin órdenes todavía.</pre></section>
+<form id="cf" class="row"><select id="ent" aria-label="Entidad"></select><button type="button" id="mic" title="Dictar (micrófono)" aria-pressed="false">🎙</button><label class="mut"><input type="checkbox" id="tts"> Leer respuestas</label><input id="ct" placeholder="Ej.: organiza mi día · crea tarea: … · riesgos · compromisos vencidos" required><button>Enviar</button></form>
+<div id="micst" class="mut" role="status"></div><pre id="co" class="mut">Sin órdenes todavía.</pre></section>
 <section><h2>Briefing</h2><pre id="br"></pre></section>
 <section><h2>Tareas</h2><form id="tf" class="row"><input id="tt" placeholder="Nueva tarea" required><input id="td" type="date"><button>Agregar</button></form><ul id="tl"></ul></section>
 <section><h2>Alertas</h2><ul id="al"></ul></section>
@@ -42,6 +42,15 @@ li{margin:4px 0}ul{padding-left:18px;margin:6px 0}#login{max-width:380px;margin:
 <section><h2>Autonomía</h2><div class="row"><select id="lv"></select><select id="md"></select><button id="sv">Aplicar</button></div><small>Pagos, firmas, trámites judiciales y envíos sensibles siempre piden aprobación.</small></section>
 <section><h2>Agentes e integraciones</h2><ul id="ag"></ul><ul id="ig"></ul></section>
 <section><h2>Sistema</h2><pre id="st"></pre></section>
+
+<section><h2>Búsqueda universal</h2><form id="sf" class="row"><input id="sq" placeholder="Tareas, contratos, documentos, memoria…" required><button>Buscar</button></form><ul id="sr"></ul></section>
+<section><h2>Contratos</h2><form id="kf" class="row"><input id="kt" placeholder="Contrato" required><input id="kc" placeholder="Contraparte"><input id="ke" type="date" title="Vence"><button>Agregar</button></form><ul id="kl"></ul></section>
+<section><h2>Documentos</h2><form id="df" class="row"><input id="dfile" type="file" accept=".txt,.md,.csv,.json,.docx,.xlsx,.pdf" required><button>Subir (cifrado)</button></form>
+<form id="dq" class="row"><input id="dqq" placeholder="Buscar dentro de documentos"><button>Buscar</button></form><ul id="dl"></ul>
+<div class="row"><button data-exp="pdf">Briefing PDF</button><button data-exp="docx">Briefing Word</button></div></section>
+<section><h2>Presupuesto (desviaciones)</h2><form id="bf" class="row"><input id="bp" placeholder="AAAA-MM" size="7" required><input id="bc" placeholder="Concepto" required><input id="bb" type="number" placeholder="Presupuestado" required><input id="bx" type="number" placeholder="Ejecutado" required><button>Agregar</button></form><pre id="bv"></pre></section>
+<section><h2>Automatizaciones</h2><form id="uf" class="row"><input id="un" placeholder="Nombre" required><select id="uk"><option>contract_expiry</option><option>overdue_tasks</option><option>budget_variance</option><option>daily_briefing</option></select><input id="ui" type="number" value="1440" title="Cada N minutos" style="width:90px"><button>Crear</button></form><ul id="ul"></ul><small>Corren con el worker (<code>python -m jarvis.worker</code> o JARVIS_WORKER=1).</small></section>
+<section><h2>Skills</h2><ul id="sk"></ul></section>
 </main>
 <script>
 let T=localStorage.jt||"",ME=null;const $=i=>document.getElementById(i);
@@ -79,5 +88,36 @@ $("tf").onsubmit=async e=>{e.preventDefault();const id=$("ent").value||(await ap
  try{await api("/tasks",{method:"POST",body:{entity_id:+id,title:$("tt").value,due_date:$("td").value||null}});$("tt").value="";await refresh()}catch(x){alert(x.message)}};
 $("ef").onsubmit=async e=>{e.preventDefault();try{await api("/entities",{method:"POST",body:{kind:$("ek").value,name:$("en").value}});$("en").value="";await refresh()}catch(x){alert(x.message)}};
 $("sv").onclick=async()=>{try{await api("/me/settings",{method:"PATCH",body:{autonomy_level:+$("lv").value,mode:$("md").value}});await load()}catch(x){alert(x.message)}};
+
+async function more(){const [ks,ds,bv,us,sk]=await Promise.all([api("/contracts"),api("/documents"),api("/budget/variance"),api("/automations"),api("/skills")]);
+ $("kl").innerHTML=ks.map(k=>`<li>${esc(k.title)} <small>${esc(k.counterparty)} · vence ${esc(k.end_date||"s/f")} · ${esc(k.status)}</small></li>`).join("")||"<li class=mut>Sin contratos.</li>";
+ $("dl").innerHTML=ds.map(d=>`<li>${esc(d.filename)} <small>${(d.size/1024).toFixed(0)} KB</small> <button data-dl="${d.id}" data-fn="${esc(d.filename)}">Descargar</button></li>`).join("")||"<li class=mut>Sin documentos.</li>";
+ $("bv").textContent=bv.lines.length?bv.lines.map(l=>`${l.period} ${l.concept}: ${l.executed.toLocaleString()} / ${l.budgeted.toLocaleString()} (${l.pct}%)${l.over_threshold?"  ⚠":""}`).join("\n")+`\nTOTAL ${bv.total_pct}%\n${bv.note}`:"Sin líneas.";
+ $("ul").innerHTML=us.map(a=>`<li>${esc(a.name)} <small>${esc(a.kind)} · cada ${a.interval_minutes} min · ${a.enabled?"activa":"inactiva"} · último: ${esc(a.last_run||"nunca")}</small> <button data-ur="${a.id}">Ejecutar</button> <button data-ut="${a.id}" data-en="${!a.enabled}">${a.enabled?"Desactivar":"Activar"}</button></li>`).join("")||"<li class=mut>Sin automatizaciones.</li>";
+ $("sk").innerHTML=sk.map(k=>`<li>${esc(k.name)} <small>${k.valid?esc(k.description||""):"inválida: "+esc(k.error)}${(k.findings||[]).length?" · ⚠ "+k.findings.map(f=>esc(f.issue)).join("; "):""}</small> ${k.valid?`<button data-sk="${esc(k.name)}" data-en="${!k.enabled}">${k.enabled?"Desactivar":"Activar"}</button>`:""}</li>`).join("")}
+const _r=refresh;refresh=async()=>{await _r();try{await more()}catch(e){}};
+async function eid(){return $("ent").value||(await api("/entities"))[0]?.id}
+async function blob(path,name,opt){const r=await fetch("/api"+path,{...opt,headers:{"Content-Type":"application/json",Authorization:"Bearer "+T}});if(!r.ok)throw new Error((await r.json()).detail);const a=document.createElement("a");a.href=URL.createObjectURL(await r.blob());a.download=name;a.click()}
+$("kf").onsubmit=async e=>{e.preventDefault();try{await api("/contracts",{method:"POST",body:{entity_id:+await eid(),title:$("kt").value,counterparty:$("kc").value,end_date:$("ke").value||null}});e.target.reset();await refresh()}catch(x){alert(x.message)}};
+$("df").onsubmit=async e=>{e.preventDefault();const f=new FormData();f.append("entity_id",await eid());f.append("file",$("dfile").files[0]);
+ const r=await fetch("/api/documents",{method:"POST",headers:{Authorization:"Bearer "+T},body:f});const j=await r.json();if(!r.ok)alert(typeof j.detail=="string"?j.detail:"Error");else if(j.warning)alert(j.warning);e.target.reset();await refresh()};
+$("dq").onsubmit=async e=>{e.preventDefault();const h=await api("/documents/search/query?q="+encodeURIComponent($("dqq").value));$("dl").innerHTML=h.map(x=>`<li>${esc(x.filename)} p.${x.page}: «${esc(x.snippet)}»</li>`).join("")||"<li class=mut>Sin coincidencias.</li>"};
+$("sf").onsubmit=async e=>{e.preventDefault();const h=await api("/search?q="+encodeURIComponent($("sq").value));$("sr").innerHTML=h.map(x=>`<li><small>${esc(x.type)}</small> ${esc(x.title)} <small>[${esc(x.ref)}]</small></li>`).join("")||"<li class=mut>Sin resultados.</li>"};
+$("bf").onsubmit=async e=>{e.preventDefault();try{await api("/budget",{method:"POST",body:{entity_id:+await eid(),period:$("bp").value,concept:$("bc").value,budgeted:+$("bb").value,executed:+$("bx").value}});e.target.reset();await refresh()}catch(x){alert(x.message)}};
+$("uf").onsubmit=async e=>{e.preventDefault();try{await api("/automations",{method:"POST",body:{name:$("un").value,kind:$("uk").value,interval_minutes:+$("ui").value}});e.target.reset();await refresh()}catch(x){alert(x.message)}};
+document.addEventListener("click",async e=>{const d=e.target.dataset;try{
+ if(d.dl)await blob(`/documents/${d.dl}/download`,d.fn);else if(d.exp)await blob("/briefing/export?format="+d.exp,"briefing."+d.exp);
+ else if(d.ur){const r=await api(`/automations/${d.ur}/run`,{method:"POST"});alert(r.status+": "+r.output.slice(0,300));await refresh()}
+ else if(d.ut){await api(`/automations/${d.ut}/toggle?enabled=${d.en}`,{method:"POST"});await refresh()}
+ else if(d.sk){await api(`/skills/${encodeURIComponent(d.sk)}/enable?enabled=${d.en}`,{method:"POST"});await refresh()}}catch(x){alert(x.message)}});
+// Voz: Web Speech API del navegador (depende de soporte; en iPhone/Safari es limitado). Nunca escucha sin pulsar 🎙.
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+$("mic").onclick=()=>{if(!SR){$("micst").textContent="Este navegador no soporta dictado por voz.";return}
+ if(rec){rec.stop();return}rec=new SR();rec.lang="es-CO";rec.interimResults=false;
+ rec.onstart=()=>{$("micst").textContent="🎙 Micrófono ACTIVO — hable ahora";$("mic").setAttribute("aria-pressed","true")};
+ rec.onresult=ev=>{$("ct").value=ev.results[0][0].transcript};
+ rec.onerror=ev=>{$("micst").textContent="Error de micrófono: "+ev.error};
+ rec.onend=()=>{rec=null;$("mic").setAttribute("aria-pressed","false");if(!$("micst").textContent.startsWith("Error"))$("micst").textContent="Micrófono apagado. Revise el texto y pulse Enviar."};rec.start()};
+const _co=$("cf").onsubmit;$("cf").onsubmit=async e=>{await _co(e);if($("tts").checked&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance($("co").textContent.split("\n\nFuentes")[0].slice(0,600));u.lang="es-CO";speechSynthesis.speak(u)}};
 init();if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>
