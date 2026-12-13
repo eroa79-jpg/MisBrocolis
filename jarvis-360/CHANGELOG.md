@@ -1,4 +1,7 @@
 # Changelog
+## 0.4.0 — 2026-12-13
+PQRS con plazos y borradores, asuntos jurídicos con control de plazos y alertas automáticas, panel en la UI. 41 pruebas.
+
 ## 0.3.0 — 2026-12-13
 Interfaz HUD estilo Iron Man; membrete/logo/firma y PPTX; unidades, cartera por antigüedad, asambleas/consejos con quórum, compromisos y actas borrador; proveedores; automatizaciones de cartera y compromisos. 36 pruebas (SQLite y PostgreSQL).
 

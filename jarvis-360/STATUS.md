@@ -1,5 +1,5 @@
-# Estado real de funcionalidades (actualizado 2026-12-04, v0.3.0)
-Pruebas: 36 automatizadas, pasan en SQLite y en PostgreSQL 16 local (variable `JARVIS_TEST_DB`).
+# Estado real de funcionalidades (actualizado 2026-12-04, v0.4.0)
+Pruebas: 41 automatizadas, pasan en SQLite y en PostgreSQL 16 local (variable `JARVIS_TEST_DB`).
 Clasificación: ✅ operativa y probada · 🟡 con limitaciones · 🔑 pendiente de credenciales · 🛠 en desarrollo · ⏳ pendiente · ⛔ no viable en el entorno actual
 
 | Funcionalidad | Estado | Notas |
@@ -38,3 +38,5 @@ Clasificación: ✅ operativa y probada · 🟡 con limitaciones · 🔑 pendien
 | Cartera por antigüedad (al día, 1-30, 31-60, 61-90, +90), registro de pagos, alerta automática | 🟡 | Solo registros cargados; sin intereses de mora ni conexión contable |
 | Asambleas/consejos: reuniones, quórum por coeficientes, compromisos (→ tareas), orden del día y borrador de acta (docx/pdf/pptx/md) | 🟡 | El umbral de quórum lo fija el usuario (verificar Ley 675 y reglamento); sin votaciones, convocatorias ni transcripción; el acta es borrador |
 | Proveedores con calificación | 🟡 | Sin evaluación de desempeño automática |
+| PQRS: radicación con plazo definido por el usuario (hábiles sin festivos o calendario), seguimiento, registro de respuesta, borrador de respuesta (sin firma) | 🟡 | **No asume plazos legales**; no envía respuestas; festivos no considerados |
+| Asuntos jurídicos (tutelas, procesos, recursos, requerimientos, cobro jurídico) con próximos plazos y alertas automáticas | 🟡 | Solo control de plazos; **sin análisis normativo ni jurisprudencia** (requiere IA + fuentes oficiales); no presenta documentos |

@@ -282,3 +282,32 @@ class Vendor(Base):
     service: Mapped[str] = mapped_column(String(255), default="")
     rating: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 1-5, evaluación del propietario
     notes: Mapped[str] = mapped_column(Text, default="")
+
+
+class Pqrs(Base):
+    __tablename__ = "pqrs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    entity_id: Mapped[int] = mapped_column(ForeignKey("entities.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(15))  # peticion|queja|reclamo|sugerencia
+    requester: Mapped[str] = mapped_column(String(255))
+    subject: Mapped[str] = mapped_column(String(500))
+    description: Mapped[str] = mapped_column(Text, default="")
+    received_date: Mapped[date] = mapped_column(Date)
+    due_date: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(15), default="recibida")  # recibida|en_tramite|respondida
+    response_text: Mapped[str] = mapped_column(Text, default="")
+    responded_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+
+
+class LegalMatter(Base):
+    __tablename__ = "legal_matters"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    entity_id: Mapped[int] = mapped_column(ForeignKey("entities.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(25))  # tutela|proceso_judicial|recurso|requerimiento_autoridad|cobro_juridico|otro
+    title: Mapped[str] = mapped_column(String(500))
+    counterparty: Mapped[str] = mapped_column(String(255), default="")
+    reference: Mapped[str] = mapped_column(String(100), default="")  # radicado / número de proceso
+    next_deadline: Mapped[date | None] = mapped_column(Date, nullable=True)
+    deadline_note: Mapped[str] = mapped_column(String(500), default="")
+    status: Mapped[str] = mapped_column(String(10), default="abierto")  # abierto|cerrado
+    notes: Mapped[str] = mapped_column(Text, default="")

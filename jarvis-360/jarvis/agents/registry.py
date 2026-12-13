@@ -6,7 +6,7 @@ PENDIENTE = "pendiente de implementación"
 
 AGENTS = [
     (1, "director_ejecutivo", "Director ejecutivo", OPERATIVA, "Briefing diario y prioridades desde datos del sistema"),
-    (2, "abogado_ph", "Abogado experto en PH", PENDIENTE, "Existe skill 01-abogado-ph en .claude/skills; falta integrar consulta a fuentes oficiales"),
+    (2, "abogado_ph", "Abogado experto en PH", LIMITADA, "Control de plazos de PQRS/asuntos jurídicos y borradores de respuesta; SIN análisis normativo automatizado (requiere IA y fuentes oficiales). Skill 01 disponible"),
     (3, "auditor_contratos", "Auditor jurídico de contratos", PENDIENTE, "Skill 02 disponible; falta carga/comparación de documentos"),
     (4, "gerente_ph", "Gerente de PH", LIMITADA, "Expedientes por entidad, unidades, cartera por antigüedad, tareas, alertas y memoria; sin PQRS"),
     (5, "director_financiero", "Director financiero", PENDIENTE, "Falta módulo de datos financieros"),

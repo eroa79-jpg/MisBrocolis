@@ -85,6 +85,7 @@ ul>li{border-left:1px solid rgba(53,214,255,.25);padding-left:8px}
 <div class="row"><button data-exp="pdf">Briefing PDF</button><button data-exp="docx">Briefing Word</button></div></section>
 <section><h2>Presupuesto (desviaciones)</h2><form id="bf" class="row"><input id="bp" placeholder="AAAA-MM" size="7" required><input id="bc" placeholder="Concepto" required><input id="bb" type="number" placeholder="Presupuestado" required><input id="bx" type="number" placeholder="Ejecutado" required><button>Agregar</button></form><pre id="bv"></pre></section>
 <section><h2>Automatizaciones</h2><form id="uf" class="row"><input id="un" placeholder="Nombre" required><select id="uk"><option>contract_expiry</option><option>overdue_tasks</option><option>budget_variance</option><option>daily_briefing</option></select><input id="ui" type="number" value="1440" title="Cada N minutos" style="width:90px"><button>Crear</button></form><ul id="ul"></ul><small>Corren con el worker (<code>python -m jarvis.worker</code> o JARVIS_WORKER=1).</small></section>
+<section><h2>PQRS y plazos jurídicos</h2><form id="pf" class="row"><select id="pk"><option value="peticion">Petición</option><option value="queja">Queja</option><option value="reclamo">Reclamo</option><option value="sugerencia">Sugerencia</option></select><input id="pr" placeholder="Peticionario" required><input id="ps" placeholder="Asunto" required><input id="pd" type="number" min="1" placeholder="Plazo (días hábiles)" required style="max-width:150px" title="Defínalo según la norma aplicable; JARVIS no asume plazos"><button>Radicar</button></form><ul id="pl"></ul><small>Los plazos los define usted; los hábiles no descuentan festivos. Borradores: no son asesoría jurídica.</small></section>
 <section><h2>Skills</h2><ul id="sk"></ul></section>
 </main>
 <script>
@@ -145,6 +146,13 @@ document.addEventListener("click",async e=>{const d=e.target.dataset;try{
  else if(d.ur){const r=await api(`/automations/${d.ur}/run`,{method:"POST"});alert(r.status+": "+r.output.slice(0,300));await refresh()}
  else if(d.ut){await api(`/automations/${d.ut}/toggle?enabled=${d.en}`,{method:"POST"});await refresh()}
  else if(d.sk){await api(`/skills/${encodeURIComponent(d.sk)}/enable?enabled=${d.en}`,{method:"POST"});await refresh()}}catch(x){alert(x.message)}});
+
+async function plazos(){const [pq,lg]=await Promise.all([api("/pqrs"),api("/legal")]);
+ const rows=[...pq.filter(x=>x.status!="respondida").map(x=>({t:`${x.kind}: ${x.subject}`,left:x.days_left,due:x.due_date,id:x.id,k:"pqrs"})),...lg.filter(x=>x.status=="abierto"&&x.next_deadline).map(x=>({t:`${x.kind}: ${x.title}`,left:x.days_left,due:x.next_deadline}))].sort((a,b)=>a.left-b.left);
+ $("pl").innerHTML=rows.map(x=>`<li><span class="b ${x.left<0?"critica":x.left<=2?"alta":"media"}">${x.left<0?"vencido "+(-x.left)+" d":x.left+" d"}</span> ${esc(x.t)} <small>${esc(x.due)}</small> ${x.k=="pqrs"?`<button data-pd="${x.id}">Borrador</button>`:""}</li>`).join("")||"<li class=mut>Sin plazos registrados.</li>"}
+const _m=more;more=async()=>{await _m();await plazos()};
+$("pf").onsubmit=async e=>{e.preventDefault();try{const r=await api("/pqrs",{method:"POST",body:{entity_id:+await eid(),kind:$("pk").value,requester:$("pr").value,subject:$("ps").value,term_days:+$("pd").value,term_type:"habiles"}});if(r.note)alert("Vence "+r.due_date+". "+r.note);e.target.reset();await refresh()}catch(x){alert(x.message)}};
+document.addEventListener("click",async e=>{const d=e.target.dataset;if(d&&d.pd){try{await blob(`/pqrs/${d.pd}/draft?format=docx`,"respuesta_pqrs.docx")}catch(x){alert(x.message)}}});
 // Voz: Web Speech API del navegador (depende de soporte; en iPhone/Safari es limitado). Nunca escucha sin pulsar 🎙.
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
 $("mic").onclick=()=>{if(!SR){$("micst").textContent="Este navegador no soporta dictado por voz.";return}

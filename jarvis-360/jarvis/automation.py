@@ -11,7 +11,7 @@ from .agents import core_agents
 from .models import Alert, Automation, AutomationRun, BudgetLine, Contract, Task, User
 from .permissions import decide
 
-KINDS = {"contract_expiry", "overdue_tasks", "budget_variance", "daily_briefing", "overdue_receivables", "overdue_commitments"}
+KINDS = {"contract_expiry", "overdue_tasks", "budget_variance", "daily_briefing", "overdue_receivables", "overdue_commitments", "legal_deadlines"}
 MAX_FAILURES = 3
 
 
@@ -75,6 +75,15 @@ def execute(db: Session, a: Automation, user: User) -> tuple[int, str]:
             n += _alert_once(db, c.entity_id, f"auto:commitment:{c.id}", "media", f"Compromiso vencido: {c.text[:80]}",
                              f"Responsable: {c.responsible or 'sin asignar'}; venció {c.due_date}.", c.due_date, "Solicitar avance al responsable.", f"commitment:{c.id}")
         out = f"{n} alertas nuevas de compromisos"
+    elif a.kind == "legal_deadlines":
+        from .api.routes_legal import deadlines
+        for i in deadlines(db, user, int(a.params.get("horizon_days", 5)), a.entity_id):
+            sev = "critica" if i["days_left"] <= 2 else "alta"
+            n += _alert_once(db, i["entity_id"], f"auto:{i['ref']}", sev,
+                             ("PLAZO VENCIDO: " if i["days_left"] < 0 else "Plazo próximo: ") + i["title"][:150],
+                             f"Fecha límite {i['due']} ({i['days_left']} días).", i["due"],
+                             "Responder/actuar dentro del plazo; consultar al abogado si aplica.", i["ref"])
+        out = f"{n} alertas nuevas de plazos"
     elif a.kind == "daily_briefing":
         out = core_agents.briefing(db, user, a.entity_id).text
     db.commit()

@@ -41,6 +41,8 @@ def interpret(text: str) -> tuple[str, dict]:
         return "budget", {}
     if m := re.match(r"\s*(?:jarvis[,:]?\s*)?(?:busca|buscar|encuentra)\s+(?:en\s+(?:los\s+)?documentos?\s*)?[:\-]?\s*(.+)", t) and "documento" in t:
         return "doc.search", {"query": re.sub(r"^.*?documentos?\s*[:\-]?\s*", "", t)}
+    if any(k in t for k in ("pqrs", "derecho de peticion", "derechos de peticion", "plazos", "tutela")):
+        return "deadlines", {}
     if "cartera" in t or "morosidad" in t or "moroso" in t:
         return "aging", {}
     if "riesgo" in t:
@@ -101,6 +103,13 @@ def handle(db: Session, user: User, text: str, entity_id: int | None = None) -> 
             r = ag.AgentResult("gestor_documental", "Resultados:\n" + "\n".join(
                 f"- {h['filename']}, p. {h['page']}: «{h['snippet']}» [{h['ref']}]" for h in hits) if hits else "Sin coincidencias en documentos.",
                 [h["ref"] for h in hits])
+        elif intent == "deadlines":
+            from .api.routes_legal import deadlines
+            it = deadlines(db, user, 7, entity_id)
+            r = ag.AgentResult("abogado_ph", "Plazos vencidos o que vencen en 7 días (PQRS y asuntos jurídicos):\n" + "\n".join(
+                f"- {i['title']} — {('VENCIDO hace ' + str(-i['days_left']) + ' días') if i['days_left'] < 0 else 'vence en ' + str(i['days_left']) + ' días'} ({i['due']}) [{i['ref']}]" for i in it)
+                + "\nLos plazos son los que usted registró; verifique la norma aplicable. No es asesoría jurídica vinculante."
+                if it else "No hay plazos vencidos ni próximos (7 días) entre los registrados.", [i["ref"] for i in it], [], {"items": len(it)})
         elif intent == "aging":
             from .api.routes_ph import aging
             g = aging(db, user, entity_id)
