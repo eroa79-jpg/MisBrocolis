@@ -15,12 +15,14 @@ def client():
     security._failures.clear()
     url = os.getenv("JARVIS_TEST_DB", "sqlite://")
     set_settings(Settings(env="dev", database_url=url, secret_key="test-secret-test-secret-test-secret-123"))
-    app = create_app(url)
-    if not url.startswith("sqlite"):  # Postgres: esquema limpio por prueba
-        from jarvis import db as dbm
-        dbm.Base.metadata.drop_all(dbm._engine)
-        dbm.Base.metadata.create_all(dbm._engine)
-    return TestClient(app)
+    if not url.startswith("sqlite"):  # Postgres: cerrar sesiones residuales y dejar esquema limpio
+        from sqlalchemy import create_engine, text
+        e = create_engine(url, isolation_level="AUTOCOMMIT")
+        with e.connect() as c:
+            c.execute(text("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid()"))
+            c.execute(text("DROP SCHEMA public CASCADE")); c.execute(text("CREATE SCHEMA public"))
+        e.dispose()
+    return TestClient(create_app(url))
 
 
 def auth(client, email="gerencia@example.com", name="Propietario"):

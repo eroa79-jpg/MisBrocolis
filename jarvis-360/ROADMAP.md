@@ -2,7 +2,7 @@
 - [x] Fase 0 — Diagnóstico (ver ARCHITECTURE.md)
 - [x] Fase 1 — Núcleo: auth+MFA, permisos/autonomía, auditoría, memoria básica, tareas, aprobaciones, orquestador, UI PWA
 - [~] Fase 2 (parcial: documentos, briefing exportable, alertas; falta OAuth correo/calendario/Drive) — Productividad: OAuth Gmail/Outlook/Calendar/Drive/OneDrive, ingesta documental+OCR, briefing con agenda/correo, alertas de vencimientos
-- [~] Fase 3 (parcial: contratos, presupuesto, proyectos, CRM; faltan cartera, asambleas, proveedores, jurídico) — Empresa: contratos, finanzas/presupuesto, cartera, asambleas, proveedores, CRM, proyectos (Kanban/Gantt)
+- [~] Fase 3 (parcial: contratos, presupuesto, proyectos, CRM; hecho cartera, asambleas, proveedores; faltan PQRS y jurídico) — Empresa: contratos, finanzas/presupuesto, cartera, asambleas, proveedores, CRM, proyectos (Kanban/Gantt)
 - [~] Fase 4 (parcial: administrador de skills; falta multiagente con LLM, pgvector) — Multiagente real con LLM, pgvector, administrador de skills (importar SKILL.md, 50 skills)
 - [~] Fase 5 (parcial: voz en navegador, worker; falta WhatsApp/Telegram, push) — Voz (Web Speech/TTS), workers+colas, automatizaciones, WhatsApp/Telegram
 - [ ] Fase 6 — Migraciones (Alembic), cifrado documental, backups, observabilidad, pruebas e2e, despliegue cloud

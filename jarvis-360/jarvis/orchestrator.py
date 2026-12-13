@@ -41,6 +41,8 @@ def interpret(text: str) -> tuple[str, dict]:
         return "budget", {}
     if m := re.match(r"\s*(?:jarvis[,:]?\s*)?(?:busca|buscar|encuentra)\s+(?:en\s+(?:los\s+)?documentos?\s*)?[:\-]?\s*(.+)", t) and "documento" in t:
         return "doc.search", {"query": re.sub(r"^.*?documentos?\s*[:\-]?\s*", "", t)}
+    if "cartera" in t or "morosidad" in t or "moroso" in t:
+        return "aging", {}
     if "riesgo" in t:
         return "risks", {}
     if "aprobacion" in t:
@@ -99,6 +101,12 @@ def handle(db: Session, user: User, text: str, entity_id: int | None = None) -> 
             r = ag.AgentResult("gestor_documental", "Resultados:\n" + "\n".join(
                 f"- {h['filename']}, p. {h['page']}: «{h['snippet']}» [{h['ref']}]" for h in hits) if hits else "Sin coincidencias en documentos.",
                 [h["ref"] for h in hits])
+        elif intent == "aging":
+            from .api.routes_ph import aging
+            g = aging(db, user, entity_id)
+            txt = "Cartera por antigüedad (saldos pendientes):\n" + "\n".join(f"- {k}: {v['count']} registros, {v['balance']:,.0f}" for k, v in g["buckets"].items())
+            txt += f"\nTotal {g['total_balance']:,.0f}; vencido {g['overdue_balance']:,.0f}.\n" + g["note"]
+            r = ag.AgentResult("gerente_ph", txt, [f"receivable:{d['id']}" for d in g["detail"][:20]], [], {"records": len(g["detail"])})
         elif intent == "approvals":
             ids = allowed_entity_ids(db, user)
             aps = list(db.scalars(select(Approval).where(Approval.status == "pendiente")))

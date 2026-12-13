@@ -14,3 +14,5 @@ reportlab>=4.0
 python-multipart>=0.0.9
 cryptography>=42
 pypdf>=4.0
+python-pptx>=1.0
+pillow>=10

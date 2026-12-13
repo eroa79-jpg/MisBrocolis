@@ -409,6 +409,8 @@ def create_app(database_url: str | None = None) -> FastAPI:
 
     from .routes_ext import r as ext_router
     app.include_router(ext_router)
+    from .routes_ph import r as ph_router
+    app.include_router(ph_router)
     if os.getenv("JARVIS_WORKER") == "1":
         from ..automation import start_worker
         start_worker()

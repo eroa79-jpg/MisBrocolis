@@ -226,3 +226,59 @@ class SkillState(Base):
     __tablename__ = "skill_states"
     name: Mapped[str] = mapped_column(String(100), primary_key=True)
     enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class Unit(Base):
+    """Unidad privada (apartamento/local) con su coeficiente de copropiedad."""
+    __tablename__ = "units"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    entity_id: Mapped[int] = mapped_column(ForeignKey("entities.id"), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    owner_name: Mapped[str] = mapped_column(String(255), default="")
+    coefficient: Mapped[float] = mapped_column(Float)  # porcentaje, p. ej. 1.2345
+
+
+class Receivable(Base):
+    __tablename__ = "receivables"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    entity_id: Mapped[int] = mapped_column(ForeignKey("entities.id"), index=True)
+    unit_id: Mapped[int | None] = mapped_column(ForeignKey("units.id"), nullable=True)
+    debtor: Mapped[str] = mapped_column(String(255))
+    concept: Mapped[str] = mapped_column(String(255), default="Administración")
+    amount: Mapped[float] = mapped_column(Float)
+    paid: Mapped[float] = mapped_column(Float, default=0.0)
+    due_date: Mapped[date] = mapped_column(Date)
+
+
+class Meeting(Base):
+    __tablename__ = "meetings"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    entity_id: Mapped[int] = mapped_column(ForeignKey("entities.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))  # asamblea_ordinaria|asamblea_extraordinaria|consejo|comite
+    title: Mapped[str] = mapped_column(String(255))
+    meeting_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    status: Mapped[str] = mapped_column(String(15), default="planeada")  # planeada|convocada|realizada|cancelada
+    agenda: Mapped[list] = mapped_column(JSON, default=list)
+    attendees: Mapped[list] = mapped_column(JSON, default=list)  # ids de unidades presentes
+
+
+class Commitment(Base):
+    __tablename__ = "commitments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    meeting_id: Mapped[int] = mapped_column(ForeignKey("meetings.id"), index=True)
+    entity_id: Mapped[int] = mapped_column(ForeignKey("entities.id"), index=True)
+    text: Mapped[str] = mapped_column(Text)
+    responsible: Mapped[str] = mapped_column(String(255), default="")
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    status: Mapped[str] = mapped_column(String(15), default="pendiente")  # pendiente|cumplido|vencido
+
+
+class Vendor(Base):
+    __tablename__ = "vendors"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    entity_id: Mapped[int] = mapped_column(ForeignKey("entities.id"), index=True)
+    name: Mapped[str] = mapped_column(String(255))
+    tax_id: Mapped[str] = mapped_column(String(40), default="")
+    service: Mapped[str] = mapped_column(String(255), default="")
+    rating: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 1-5, evaluación del propietario
+    notes: Mapped[str] = mapped_column(Text, default="")

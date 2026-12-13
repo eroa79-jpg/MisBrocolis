@@ -156,9 +156,10 @@ def search_docs(q: str, entity_id: int | None = None, u: User = Depends(current_
 class GenIn(BaseModel):
     title: str
     body: str = ""
-    format: str = Field(pattern="^(docx|xlsx|pdf|csv|md)$")
+    format: str = Field(pattern="^(docx|xlsx|pdf|csv|md|pptx)$")
     entity_id: int | None = None
     save: bool = False
+    sign: bool = False  # incluir bloque de firma del firmante autorizado de la entidad
 
 
 @r.post("/documents/generate")
@@ -168,11 +169,25 @@ def generate(b: GenIn, u: User = Depends(current_user), db: Session = Depends(db
             raise HTTPException(422, "Para guardar indique entity_id")
         writer(db, u, b.entity_id)
     rows = [[ln] for ln in b.body.split("\n")] if b.format in ("csv", "xlsx") else None
-    data = files.build(b.format, b.title, b.body, rows)
+    lh = None
+    if b.entity_id is not None:
+        entity_or_403(db, u, b.entity_id)
+        from ..models import Entity
+        lh = dict((db.get(Entity, b.entity_id).meta or {}).get("letterhead") or {})
+        if not b.sign:
+            lh.pop("signer_name", None); lh.pop("signer_role", None)
+        elif not lh.get("signer_name"):
+            raise HTTPException(422, "La entidad no tiene firmante autorizado configurado")
+        elif u.role not in ("owner", "admin"):
+            raise HTTPException(403, "Solo propietario/administrador puede firmar documentos")
+    try:
+        data = files.build(b.format, b.title, b.body, rows, lh)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
     if b.save:
         db.add(Document(entity_id=b.entity_id, filename=f"{re.sub(r'[^A-Za-z0-9_-]+', '_', b.title)[:60]}.{b.format}",
                         mime=files.MIME.get(b.format, "text/csv"), size=len(data), sha256=hashlib.sha256(data).hexdigest(),
-                        blob=files.encrypt(data), text=files.extract_text(b.format, data) if b.format != "csv" else b.body, uploaded_by=u.id))
+                        blob=files.encrypt(data), text=files.extract_text(b.format, data) if b.format not in ("csv", "md") else b.body, uploaded_by=u.id))
         db.commit()
     audit.log(db, u.id, b.entity_id, "document.generated", {"format": b.format, "saved": b.save})
     mime = files.MIME.get(b.format, "text/csv")
@@ -440,3 +455,32 @@ def universal(q: str, u: User = Depends(current_user), db: Session = Depends(dbm
     for m in mem.search(db, u, q, None, 10):
         res.append({"type": "memory", "ref": f"memory:{m.id}", "title": m.content[:120]})
     return res
+
+
+class LetterheadIn(BaseModel):
+    org: str = ""
+    subtitle: str = ""
+    footer: str = ""
+    logo_b64: str | None = Field(None, max_length=3_000_000)
+    signer_name: str = ""
+    signer_role: str = ""
+
+
+@r.put("/entities/{eid}/letterhead")
+def set_letterhead(eid: int, b: LetterheadIn, u: User = Depends(current_user), db: Session = Depends(dbm.get_db)):
+    from ..models import Entity
+    entity_or_403(db, u, eid)
+    if u.role not in ("owner", "admin"):
+        raise HTTPException(403, "Solo propietario/administrador")
+    try:
+        files.build("pdf", "prueba", "x", None, b.model_dump())  # valida logo y firma antes de guardar
+        files.build("docx", "prueba", "x", None, b.model_dump())
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    except Exception:
+        raise HTTPException(422, "Logo no es una imagen válida (use PNG o JPG)")
+    e = db.get(Entity, eid)
+    e.meta = {**(e.meta or {}), "letterhead": b.model_dump(exclude_none=True)}
+    db.commit()
+    audit.log(db, u.id, eid, "letterhead.updated", {"signer": b.signer_name, "has_logo": bool(b.logo_b64)})
+    return {"ok": True}

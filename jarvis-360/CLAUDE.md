@@ -25,5 +25,5 @@ Paquete `jarvis/`: `config`, `db`, `models`, `security` (argon2, JWT, TOTP), `au
 Estructura de carpetas del superprompt (`core/`, `agents/`, …) se adaptó: el núcleo vive en el paquete Python `jarvis`; carpetas vacías (`integrations/`, `workers/`, `workflows/`, `skills/`, `templates/`) reservadas para fases siguientes.
 
 ## Estado de fases
-Fases 0-1 hechas; 2-5 parciales (v0.2.0) — ver STATUS.md. Lo pendiente depende de credenciales/decisiones del propietario: OAuth Gmail/Outlook/Drive/Calendario, API key de IA (agentes con LLM, pgvector), WhatsApp/Telegram, despliegue.
+Fases 0-1 hechas; 2-5 parciales (v0.3.0) — ver STATUS.md. Lo pendiente depende de credenciales/decisiones del propietario: OAuth Gmail/Outlook/Drive/Calendario, API key de IA (agentes con LLM, pgvector), WhatsApp/Telegram, despliegue.
 Al terminar cada sesión: actualizar STATUS.md, ROADMAP.md y CHANGELOG.md.

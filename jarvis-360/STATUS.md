@@ -1,5 +1,5 @@
-# Estado real de funcionalidades (actualizado 2026-12-04, v0.2.0)
-Pruebas: 31 automatizadas, pasan en SQLite y en PostgreSQL 16 local (variable `JARVIS_TEST_DB`).
+# Estado real de funcionalidades (actualizado 2026-12-04, v0.3.0)
+Pruebas: 36 automatizadas, pasan en SQLite y en PostgreSQL 16 local (variable `JARVIS_TEST_DB`).
 Clasificación: ✅ operativa y probada · 🟡 con limitaciones · 🔑 pendiente de credenciales · 🛠 en desarrollo · ⏳ pendiente · ⛔ no viable en el entorno actual
 
 | Funcionalidad | Estado | Notas |
@@ -32,3 +32,9 @@ Clasificación: ✅ operativa y probada · 🟡 con limitaciones · 🔑 pendien
 | Búsqueda universal | ✅ | Con aislamiento por entidad |
 | Administrador de skills: descubrir (11 existentes), revisión de seguridad, importar SKILL.md, activar/desactivar | 🟡 | Activar no inyecta la skill en agentes (requiere LLM); catálogo 11/50 |
 | Voz: dictado (Web Speech) + lectura en voz alta, indicador de micrófono, solo al pulsar | 🟡 | **No probada** (sin micrófono en Chromium headless); depende del navegador, limitada en iOS; sin palabra de activación |
+| Interfaz estilo HUD Iron Man (reactor de arco animado, paneles biselados, reloj, el reactor cambia a oro al dictar) | ✅ | Verificada en Chromium (capturas); respeta "reducir movimiento". Sin probar en iPhone |
+| Membrete/logo/pie y bloque de firma autorizada en Word y PDF; PowerPoint (PPTX) | 🟡 | Firma = bloque de texto con nombre y cargo (solo propietario/admin y a petición); **no es firma electrónica con validez legal** |
+| Unidades y coeficientes (alerta si no suman 100) | ✅ | |
+| Cartera por antigüedad (al día, 1-30, 31-60, 61-90, +90), registro de pagos, alerta automática | 🟡 | Solo registros cargados; sin intereses de mora ni conexión contable |
+| Asambleas/consejos: reuniones, quórum por coeficientes, compromisos (→ tareas), orden del día y borrador de acta (docx/pdf/pptx/md) | 🟡 | El umbral de quórum lo fija el usuario (verificar Ley 675 y reglamento); sin votaciones, convocatorias ni transcripción; el acta es borrador |
+| Proveedores con calificación | 🟡 | Sin evaluación de desempeño automática |

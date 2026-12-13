@@ -11,7 +11,7 @@ from .agents import core_agents
 from .models import Alert, Automation, AutomationRun, BudgetLine, Contract, Task, User
 from .permissions import decide
 
-KINDS = {"contract_expiry", "overdue_tasks", "budget_variance", "daily_briefing"}
+KINDS = {"contract_expiry", "overdue_tasks", "budget_variance", "daily_briefing", "overdue_receivables", "overdue_commitments"}
 MAX_FAILURES = 3
 
 
@@ -60,6 +60,21 @@ def execute(db: Session, a: Automation, user: User) -> tuple[int, str]:
                                  f"Ejecutado {b.executed:,.0f} vs presupuestado {b.budgeted:,.0f} (+{pct:.1f}%).", None,
                                  "Solicitar explicación y soportes; evaluar traslado presupuestal.", f"budget:{b.id}")
         out = f"{n} alertas nuevas de desviación"
+    elif a.kind == "overdue_receivables":
+        from .api.routes_ph import aging
+        min_days = int(a.params.get("min_days", 90))
+        for d in aging(db, user)["detail"]:
+            if d["entity_id"] in ids and d["days_overdue"] >= min_days:
+                n += _alert_once(db, d["entity_id"], f"auto:receivable:{d['id']}", "alta" if d["days_overdue"] > 120 else "media",
+                                 f"Cartera vencida {d['days_overdue']} días: {d['debtor']}", f"Saldo {d['balance']:,.0f} ({d['concept']}).", None,
+                                 "Gestionar cobro persuasivo; si procede, remitir a cobro jurídico previa decisión del administrador.", f"receivable:{d['id']}")
+        out = f"{n} alertas nuevas de cartera"
+    elif a.kind == "overdue_commitments":
+        from .models import Commitment
+        for c in db.scalars(select(Commitment).where(Commitment.entity_id.in_(ids), Commitment.status == "pendiente", Commitment.due_date < today)):
+            n += _alert_once(db, c.entity_id, f"auto:commitment:{c.id}", "media", f"Compromiso vencido: {c.text[:80]}",
+                             f"Responsable: {c.responsible or 'sin asignar'}; venció {c.due_date}.", c.due_date, "Solicitar avance al responsable.", f"commitment:{c.id}")
+        out = f"{n} alertas nuevas de compromisos"
     elif a.kind == "daily_briefing":
         out = core_agents.briefing(db, user, a.entity_id).text
     db.commit()
